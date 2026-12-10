@@ -1,0 +1,39 @@
+@startuml
+title Spliit application architecture (existing implementation)
+
+top to bottom direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 18
+skinparam ranksep 18
+
+actor Browser
+
+package "Next.js UI" {
+  component "App Router pages and React components\ntRPC React client; server route handlers" as nextUi
+}
+
+package "tRPC API" {
+  component "Fetch adapter: /api/trpc\nappRouter: groups, categories,\nexpenses, balances, stats, activities" as trpcApi
+}
+
+package "Shared logic (src/lib/)" {
+  component "Domain and data operations\napi.ts, balances.ts, recurrence.ts,\nschemas.ts, and related helpers" as sharedLogic
+}
+
+package "Prisma" {
+  component "src/lib/prisma.ts\nPrisma Client" as prisma
+}
+
+database "PostgreSQL" as postgres
+
+Browser <--> nextUi : page requests / rendered UI
+nextUi --> trpcApi : tRPC queries and mutations\nHTTP batch requests
+trpcApi --> sharedLogic : procedures call shared operations
+nextUi --> sharedLogic : server-side page and route-handler operations
+nextUi --> prisma : CSV/JSON export queries
+sharedLogic --> prisma : database operations
+prisma --> postgres : SQL reads and writes
+
+@enduml
