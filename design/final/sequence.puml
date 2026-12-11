@@ -1,0 +1,66 @@
+@startuml
+title Close a group and reject expense writes
+
+autonumber
+hide footbox
+
+actor User
+participant "React UI\nGroupHeader / GroupLayoutClient" as UI
+participant "tRPC client" as Client
+participant "tRPC API\n/api/trpc + groups router" as API
+participant "Shared logic\nsrc/lib/api.ts" as Logic
+participant "Prisma Client\nsrc/lib/prisma.ts" as Prisma
+database "PostgreSQL" as DB
+
+== Close group ==
+User -> UI: Choose "Close group"
+UI -> Client: groups.setClosed({ groupId, isClosed: true })
+Client -> API: HTTP request
+API -> API: Validate groupId and isClosed with Zod
+API -> Logic: setGroupClosed(groupId, true)
+Logic -> Prisma: Update Group.isClosed
+Prisma -> DB: UPDATE Group SET isClosed = true
+DB --> Prisma: Updated Group
+Prisma --> Logic: Updated Group
+Logic --> API: Success
+API --> Client: Mutation response
+Client --> UI: Invalidate/refetch groups.get
+UI -> UI: Show Closed banner and "Reopen group"
+
+== Expense write while closed ==
+User -> UI: Try to add, edit, or delete an expense
+UI -> Client: groups.expenses.{create|update|delete}
+Client -> API: HTTP request
+API -> API: Validate mutation input with Zod
+API -> Logic: Attempt expense operation
+Logic -> Prisma: Read persisted group state;\nfor update/delete, scope expenseId to groupId
+Prisma -> DB: SELECT Group.isClosed;\nfind matching expense when applicable
+DB --> Prisma: Closed state / scoped expense
+Prisma --> Logic: Group and expense state
+alt Group is closed
+  Logic --> API: GroupClosedError\n(no expense/activity write)
+  API -> API: Map to TRPCError(PRECONDITION_FAILED)
+  API --> Client: Mutation error
+  Client --> UI: Display rejection
+else Group is open
+  alt Update/delete target belongs to another group
+    Logic --> API: Not found\n(no expense/activity write)
+    API --> Client: Mutation error
+    Client --> UI: Display rejection
+  else Valid request
+    Logic -> Prisma: Create / update / delete expense
+    Prisma -> DB: INSERT / UPDATE / DELETE expense
+    DB --> Prisma: Write result
+    Prisma --> Logic: Write result
+    Logic --> API: Success
+    API --> Client: Mutation response
+    Client --> UI: Refresh expense data
+  end
+end
+
+note over Logic, Prisma
+  Due recurring expenses are separately filtered
+  to exclude closed groups.
+end note
+
+@enduml

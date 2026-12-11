@@ -36,7 +36,7 @@ export function GroupTabs({ groupId }: Props) {
   return (
     <Tabs
       value={value}
-      className="[&>*]:border flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="[&>*]:border w-full min-w-0 overflow-x-auto lg:flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       onValueChange={(value) => {
         router.push(`/groups/${groupId}/${value}`)
       }}

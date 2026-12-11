@@ -1,8 +1,10 @@
 'use client'
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { RuntimeFeatureFlags } from '@/lib/featureFlags'
 import { randomId } from '@/lib/random'
 import { trpc } from '@/trpc/client'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ExpenseForm } from './expense-form'
@@ -16,6 +18,7 @@ export function CreateExpenseForm({
 }) {
   const { data: groupData } = trpc.groups.get.useQuery({ groupId })
   const group = groupData?.group
+  const t = useTranslations('GroupClosure')
 
   const { data: categoriesData } = trpc.categories.list.useQuery()
   const categories = categoriesData?.categories
@@ -33,6 +36,14 @@ export function CreateExpenseForm({
   const router = useRouter()
 
   if (!group || !categories) return null
+  if (group.isClosed) {
+    return (
+      <Alert>
+        <AlertTitle>{t('bannerTitle')}</AlertTitle>
+        <AlertDescription>{t('createBlocked')}</AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <ExpenseForm

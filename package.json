@@ -24,6 +24,7 @@
     "e2e:logs": "./scripts/e2e.sh logs",
     "e2e:test": "./scripts/e2e.sh test",
     "e2e:report": "playwright show-report",
+    "seed:demo": "tsx src/scripts/seedDemo.ts",
     "perf": "./scripts/perf.sh",
     "perf:up": "./scripts/perf.sh up",
     "perf:seed": "./scripts/perf.sh seed",

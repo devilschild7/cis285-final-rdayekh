@@ -12,6 +12,13 @@ import { ExpenseFormValues, GroupFormValues } from '@/lib/schemas'
 // Re-exported for backwards compatibility with existing server-side importers.
 export { randomId }
 
+export class GroupClosedError extends Error {
+  constructor() {
+    super('Expenses cannot be changed while the group is closed')
+    this.name = 'GroupClosedError'
+  }
+}
+
 export async function createGroup(groupFormValues: GroupFormValues) {
   return prisma.group.create({
     data: {
@@ -44,6 +51,7 @@ export async function createExpense(
 ): Promise<Expense> {
   const group = await getGroup(groupId)
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  if (group.isClosed) throw new GroupClosedError()
 
   for (const participant of [
     expenseFormValues.paidBy,
@@ -117,15 +125,21 @@ export async function deleteExpense(
   expenseId: string,
   participantId?: string,
 ) {
+  const group = await getGroup(groupId)
+  if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  if (group.isClosed) throw new GroupClosedError()
+
   const existingExpense = await getExpense(groupId, expenseId)
+  if (!existingExpense) throw new Error(`Invalid expense ID: ${expenseId}`)
+
   await logActivity(groupId, ActivityType.DELETE_EXPENSE, {
     participantId,
     expenseId,
-    data: existingExpense?.title,
+    data: existingExpense.title,
   })
 
   await prisma.expense.delete({
-    where: { id: expenseId },
+    where: { id: expenseId, groupId },
     include: { paidFor: true, paidBy: true },
   })
 }
@@ -216,6 +230,7 @@ export async function updateExpense(
 ) {
   const group = await getGroup(groupId)
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  if (group.isClosed) throw new GroupClosedError()
 
   const existingExpense = await getExpense(groupId, expenseId)
   if (!existingExpense) throw new Error(`Invalid expense ID: ${expenseId}`)
@@ -274,7 +289,7 @@ export async function updateExpense(
   )
 
   return prisma.expense.update({
-    where: { id: expenseId },
+    where: { id: expenseId, groupId },
     data: {
       expenseDate: expenseFormValues.expenseDate,
       amount: expenseFormValues.amount,
@@ -396,6 +411,13 @@ export async function updateGroup(
   })
 }
 
+export async function setGroupClosed(groupId: string, isClosed: boolean) {
+  return prisma.group.update({
+    where: { id: groupId },
+    data: { isClosed },
+  })
+}
+
 export async function getGroup(groupId: string) {
   return prisma.group.findUnique({
     where: { id: groupId },
@@ -487,8 +509,8 @@ export async function getActiveRecurringExpenses(groupId: string) {
 }
 
 export async function getExpense(groupId: string, expenseId: string) {
-  return prisma.expense.findUnique({
-    where: { id: expenseId },
+  return prisma.expense.findFirst({
+    where: { id: expenseId, groupId },
     include: {
       paidBy: true,
       paidFor: true,
@@ -563,6 +585,13 @@ async function createRecurringExpenses() {
         nextExpenseCreatedAt: null,
         nextExpenseDate: {
           lte: utcDateFromLocal,
+        },
+        currentFrameExpense: {
+          is: {
+            group: {
+              is: { isClosed: false },
+            },
+          },
         },
       },
       include: {

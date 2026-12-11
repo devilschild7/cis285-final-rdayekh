@@ -1,0 +1,141 @@
+@startuml
+title Spliit Prisma data model (prisma/schema.prisma)
+
+top to bottom direction
+hide methods
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 16
+skinparam ranksep 18
+
+class Group {
+  id: String <<@id>>
+  name: String
+  information: String? <<@db.Text>>
+  currency: String <<@default("$")>>
+  currencyCode: String?
+  participants: Participant[]
+  expenses: Expense[]
+  activities: Activity[]
+  createdAt: DateTime <<@default(now())>>
+  deleteAt: DateTime?
+}
+
+class Participant {
+  id: String <<@id>>
+  name: String
+  group: Group
+  groupId: String
+  expensesPaidBy: Expense[]
+  expensesPaidFor: ExpensePaidFor[]
+}
+
+class Category {
+  id: Int <<@id, @default(autoincrement())>>
+  grouping: String
+  name: String
+  Expense: Expense[]
+}
+
+class Activity {
+  id: String <<@id>>
+  group: Group
+  groupId: String
+  time: DateTime <<@default(now())>>
+  activityType: ActivityType
+  participantId: String?
+  expenseId: String?
+  data: String?
+}
+
+class Expense {
+  id: String <<@id>>
+  group: Group
+  expenseDate: DateTime <<@default(dbgenerated("CURRENT_DATE")), @db.Date>>
+  title: String
+  category: Category?
+  categoryId: Int <<@default(0)>>
+  amount: Int
+  originalAmount: Int?
+  originalCurrency: String?
+  conversionRate: Decimal?
+  paidBy: Participant
+  paidById: String
+  paidFor: ExpensePaidFor[]
+  groupId: String
+  isReimbursement: Boolean <<@default(false)>>
+  splitMode: SplitMode <<@default(EVENLY)>>
+  createdAt: DateTime <<@default(now())>>
+  documents: ExpenseDocument[]
+  notes: String?
+  recurrenceRule: RecurrenceRule? <<@default(NONE)>>
+  recurringExpenseLink: RecurringExpenseLink?
+  recurringExpenseLinkId: String?
+}
+
+class ExpensePaidFor {
+  expense: Expense
+  participant: Participant
+  expenseId: String
+  participantId: String
+  shares: Int <<@default(1)>>
+}
+
+class ExpenseDocument {
+  id: String <<@id>>
+  url: String
+  width: Int
+  height: Int
+  Expense: Expense?
+  expenseId: String?
+}
+
+class RecurringExpenseLink {
+  id: String <<@id>>
+  groupId: String
+  currentFrameExpense: Expense
+  currentFrameExpenseId: String <<@unique>>
+  nextExpenseCreatedAt: DateTime?
+  nextExpenseDate: DateTime
+  anchorDay: Int?
+}
+
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+
+Group "1" -- "0..*" Participant : participants / group
+Group "1" -- "0..*" Expense : expenses / group
+Group "1" -- "0..*" Activity : activities / group
+Participant "1" -- "0..*" Expense : expensesPaidBy / paidBy
+Category "0..1" -- "0..*" Expense : category / Expense
+Expense "1" -- "0..*" ExpensePaidFor : paidFor / expense
+Participant "1" -- "0..*" ExpensePaidFor : expensesPaidFor / participant
+Expense "1" -- "0..1" RecurringExpenseLink : recurringExpenseLink / currentFrameExpense
+Expense "0..1" -- "0..*" ExpenseDocument : documents / Expense
+
+note bottom of ExpensePaidFor
+  ExpensePaidFor has composite primary key (expenseId, participantId).
+end note
+
+@enduml
