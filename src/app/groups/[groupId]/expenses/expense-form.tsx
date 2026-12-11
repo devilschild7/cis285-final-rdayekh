@@ -176,6 +176,7 @@ export function ExpenseForm({
   expenseId,
   onSubmit,
   onDelete,
+  readOnly = false,
   runtimeFeatureFlags,
 }: {
   group: NonNullable<AppRouterOutput['groups']['get']['group']>
@@ -188,6 +189,7 @@ export function ExpenseForm({
   expenseId?: string
   onSubmit: (value: ExpenseFormValues, participantId?: string) => Promise<void>
   onDelete?: (participantId?: string) => Promise<void>
+  readOnly?: boolean
   runtimeFeatureFlags: RuntimeFeatureFlags
 }) {
   const t = useTranslations('ExpenseForm')
@@ -316,6 +318,8 @@ export function ExpenseForm({
   const sendEvent = useAnalytics()
 
   const submit = async (values: ExpenseFormValues) => {
+    if (readOnly) return
+
     sendEvent(
       { event: expense ? 'expense: update' : 'expense: create', props: {} },
       `/groups/${group.id}/expenses`,
@@ -628,7 +632,7 @@ export function ExpenseForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(submit)}>
-        <Card>
+        <Card inert={readOnly}>
           <CardHeader>
             <CardTitle>
               {t(`${sExpense}.${isCreate ? 'create' : 'edit'}`)}
@@ -1042,7 +1046,7 @@ export function ExpenseForm({
           </CardContent>
         </Card>
 
-        <Card className="mt-4">
+        <Card className="mt-4" inert={readOnly}>
           <CardHeader>
             <CardTitle className="flex justify-between">
               <span>{t(`${sExpense}.paidFor.title`)}</span>
@@ -1331,7 +1335,10 @@ export function ExpenseForm({
                                             field.onChange(
                                               field.value.map((p) =>
                                                 p.participant === id
-                                                  ? { participant: id, shares }
+                                                  ? {
+                                                      participant: id,
+                                                      shares,
+                                                    }
                                                   : p,
                                               ),
                                             )
@@ -1458,7 +1465,7 @@ export function ExpenseForm({
         </Card>
 
         {runtimeFeatureFlags.enableExpenseDocuments && (
-          <Card className="mt-4">
+          <Card className="mt-4" inert={readOnly}>
             <CardHeader>
               <CardTitle className="flex justify-between">
                 <span>{t('attachDocuments')}</span>
@@ -1489,14 +1496,16 @@ export function ExpenseForm({
         )}
 
         <div className="flex flex-col sm:flex-row mt-4 gap-2">
-          <SubmitButton
-            className="w-full sm:w-auto"
-            loadingContent={t(isCreate ? 'creating' : 'saving')}
-          >
-            <Save className="w-4 h-4 mr-2" />
-            {t(isCreate ? 'create' : 'save')}
-          </SubmitButton>
-          {!isCreate && onDelete && (
+          {!readOnly && (
+            <SubmitButton
+              className="w-full sm:w-auto"
+              loadingContent={t(isCreate ? 'creating' : 'saving')}
+            >
+              <Save className="w-4 h-4 mr-2" />
+              {t(isCreate ? 'create' : 'save')}
+            </SubmitButton>
+          )}
+          {!readOnly && !isCreate && onDelete && (
             <DeletePopup
               onDelete={async () => {
                 sendEvent(

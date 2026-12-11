@@ -41,6 +41,7 @@ export function EditExpenseForm({
       group={group}
       expense={expense}
       categories={categories}
+      readOnly={group.isClosed}
       onSubmit={async (expenseFormValues, participantId) => {
         await updateExpenseMutateAsync({
           expenseId,

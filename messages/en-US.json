@@ -18,6 +18,14 @@
     "reference": "Reference: {digest}",
     "retry": "Try again"
   },
+  "GroupClosure": {
+    "closeButton": "Close group",
+    "reopenButton": "Reopen group",
+    "bannerTitle": "Closed",
+    "bannerDescription": "Expense changes are disabled while this group is closed.",
+    "createBlocked": "This group is closed. Reopen it before adding an expense.",
+    "updateError": "Could not change the group status. Please try again."
+  },
   "Footer": {
     "madeIn": "Made in Montréal, Québec 🇨🇦",
     "builtBy": "Built by <author>Sebastien Castiel</author> and <source>contributors</source>"
