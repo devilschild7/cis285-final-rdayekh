@@ -1,3 +1,46 @@
+# CIS 285 Final Project
+
+**Student:** Rania Dayekh  
+**Feature:** F1 – Close a group
+
+## Feature overview
+
+This feature allows users to close a group when they are finished sharing expenses. Closed groups display a Closed banner and prevent expense creation, editing, and deletion through both the user interface and server-side validation. Users can reopen the group to resume normal expense management.
+
+## How to try the feature
+
+1. Create a GitHub Codespace on the main branch.
+2. Wait for the environment setup to finish.
+3. Open port 3000. If necessary, start the application using `npm run dev`.
+4. Navigate to `/groups/final-demo`.
+5. Click Close group and observe the Closed banner and expense restrictions.
+6. Click Reopen group to restore normal expense operations.
+
+## Testing
+
+- 44 test suites passed.
+- 530 tests passed.
+- TypeScript and formatting checks passed.
+- Manual feature testing passed.
+- GitHub CI checks passed.
+
+## Project documentation
+
+- [Feature plan](docs/final/feature-plan.md)
+- [Architecture diagram](design/final/architecture.puml)
+- [Data model diagram](design/final/data-model.puml)
+- [Sequence diagram](design/final/sequence.puml)
+- [AI usage log](AI_LOG.md)
+- [Project pull requests](https://github.com/devilschild7/cis285-final-rdayekh/pulls?q=is%3Apr+state%3Aclosed)
+
+## Credits
+
+This project extends [Spliit](https://github.com/spliit-app/spliit), an open-source expense-sharing application licensed under the MIT License.
+
+GitHub Copilot and ChatGPT were used for planning, implementation, testing, and review.
+
+---
+
 # CIS 285 Final Project Starter (Spliit)
 
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.
